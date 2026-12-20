@@ -39,6 +39,8 @@ section.block{padding:96px 0;border-top:1px solid rgba(188,199,217,.07)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:60px;align-items:center;position:relative}
 h1{font-size:clamp(54px,8.4vw,104px);line-height:.96;font-weight:800;letter-spacing:-2.5px;margin:18px 0 24px}
 h1 span{background:linear-gradient(90deg,var(--blue),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.motto{font-size:clamp(21px,2.5vw,27px);line-height:1.25;font-weight:700;color:#fff;border-left:3px solid var(--blue);padding-left:16px;margin:0 0 20px;max-width:530px}
+.motto span{display:block;margin-top:6px;font-size:14px;font-weight:600;letter-spacing:.3px;color:var(--cyan)}
 .lead{font-size:clamp(17px,2vw,20.5px);color:var(--silver);max-width:530px}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin:34px 0 42px}
 .facts{list-style:none;display:flex;flex-wrap:wrap;gap:20px 34px;border-top:1px solid var(--line);padding-top:24px}
