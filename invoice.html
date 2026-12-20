@@ -41,6 +41,8 @@
   .history { margin-top: 22px; font-size: 13px; color: var(--silver); }
   .history li { margin: 2px 0; }
   @media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); padding: 14px; } }
+  .viewing .panel, .viewing #mailBtn, .viewing #shareBtn, .viewing #newBtn, .viewing .history { display: none !important; }
+  .viewing .wrap { grid-template-columns: minmax(0, 820px); justify-content: center; }
   @media print {
     @page { size: A4; margin: 0; }
     body { background: #fff; }
@@ -52,7 +54,7 @@
 </style>
 </head>
 <body>
-<header class="top"><img src="img/logo.jpg" alt=""> Invoice maker <span>For Vijay only &middot; nothing is sent anywhere</span></header>
+<header class="top"><img src="img/logo.jpg" alt=""> <i id="topTitle" style="font-style:normal">Invoice maker</i> <span id="topNote">For Vijay only &middot; nothing is sent anywhere</span></header>
 <main class="wrap">
   <form class="panel" id="f" autocomplete="off">
     <h1>Make an invoice</h1>
@@ -71,7 +73,7 @@
       <label for="client">Client name *</label><input id="client" required maxlength="60">
       <label for="company">Brand / company (optional)</label><input id="company" maxlength="60">
       <div class="row">
-        <div><label for="email">Email</label><input id="email" type="email" maxlength="60"></div>
+        <div><label for="email">Client email</label><input id="email" type="email" maxlength="60"></div>
         <div><label for="phone">Mobile (for WhatsApp)</label><input id="phone" inputmode="tel" maxlength="15" placeholder="10-digit number"></div>
       </div>
     </fieldset>
@@ -104,6 +106,7 @@
   <section class="preview">
     <div class="paper" id="paper"></div>
     <div class="actions">
+      <button class="btn btn-blue" id="mailBtn" type="button">Email invoice</button>
       <button class="btn btn-blue" id="pdfBtn" type="button">Save as PDF</button>
       <button class="btn btn-blue" id="shareBtn" type="button">Share image</button>
       <button class="btn btn-ghost" id="pngBtn" type="button">Download image</button>
@@ -273,9 +276,11 @@
 </svg>`;
   }
 
-  function draw() { $("paper").innerHTML = svg(data(), true); }
+  let VIEW = null; // set when a client opens the invoice link from the email
+  function draw() { $("paper").innerHTML = svg(VIEW || data(), true); }
   function say(t, bad) { const m = $("msg"); m.textContent = t; m.classList.toggle("err", !!bad); }
   function check() {
+    if (VIEW) return VIEW;
     const d = data();
     if (!d.client) { say("Write the client's name.", true); $("client").focus(); return null; }
     if (!d.items.length || !d.items.every((it) => it.desc)) { say("Write what each item is.", true); return null; }
@@ -285,6 +290,7 @@
 
   // Remember the number once it is used, so the next invoice gets the next number
   function used(d) {
+    if (VIEW) return;
     if (d.no === nextNo()) write(KEY_NEXT, read(KEY_NEXT, 1) + 1);
     const h = read(KEY_HIST, []).filter((x) => x.no !== d.no);
     h.unshift({ no: d.no, client: d.client, amount: d.total, date: d.date });
@@ -332,17 +338,59 @@
   }
   const shareText = (d) => `Hi ${d.client}, thank you for your payment of ${money(d.total)}. Your invoice ${d.no} is attached. - ${ME.name}, ${ME.brand}`;
 
+  // Email: opens the email app with the client's address and the whole invoice filled in. Vijay presses Send.
+  const b64 = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64 = (s) => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
+  const pack = (d) => [d.no, d.date, d.client, d.company, d.email, d.phone, d.items.map((it) => [it.desc, it.qty, it.rate]), d.method, d.paid, d.utr, d.note];
+  function unpack(a) {
+    const t = (x) => (x == null ? "" : String(x));
+    const list = (Array.isArray(a[6]) ? a[6] : []).slice(0, MAX_ITEMS).map((r) => {
+      const qty = Math.max(1, parseInt(r[1], 10) || 1), rate = parseFloat(r[2]) || 0;
+      return { desc: t(r[0]), qty, rate, amount: Math.round(qty * rate * 100) / 100 };
+    });
+    return { no: t(a[0]), date: t(a[1]), client: t(a[2]), company: t(a[3]), email: t(a[4]), phone: t(a[5]), items: list,
+      total: Math.round(list.reduce((s, it) => s + it.amount, 0) * 100) / 100, method: t(a[7]), paid: t(a[8]), utr: t(a[9]), note: t(a[10]) };
+  }
+  const viewLink = (d) => location.origin + location.pathname + "#v=" + b64(JSON.stringify(pack(d)));
+  function mailBody(d) {
+    return [
+      "Hi " + d.client + ",", "",
+      "Thank you for your payment. Here is your invoice.", "",
+      "Invoice no: " + d.no,
+      "Date: " + nice(d.date),
+      "Items:"
+    ].concat(d.items.map((it) => "- " + it.desc + " x " + it.qty + " = " + money(it.amount)), [
+      "Total paid: " + money(d.total) + " (" + words(d.total) + ")",
+      "Paid by " + d.method + (d.paid ? " on " + nice(d.paid) : ""),
+      d.utr ? "Transaction ID: " + d.utr : null,
+      d.note ? "Note: " + d.note : null, "",
+      "See or download your invoice (PDF):",
+      viewLink(d), "",
+      "Thank you for working with " + ME.brand + ".",
+      ME.name,
+      ME.brand,
+      ME.web + " | Instagram: " + ME.insta
+    ]).filter((x) => x !== null).join("\r\n");
+  }
+  $("mailBtn").addEventListener("click", () => {
+    const d = check(); if (!d) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { say("Write the client's email first.", true); $("email").focus(); return; }
+    used(d);
+    location.href = "mailto:" + d.email + "?subject=" + encodeURIComponent("Invoice " + d.no + " from " + ME.name + " (" + ME.brand + ")") + "&body=" + encodeURIComponent(mailBody(d));
+    say("Your email app is opening with the invoice filled in. Check it and press Send.");
+  });
+
   $("pdfBtn").addEventListener("click", () => {
     const d = check(); if (!d) return;
     draw(); used(d);
     const old = document.title; document.title = (d.no || "Invoice") + " " + d.client;
     window.print();
     document.title = old;
-    say("In the print window choose \"Save as PDF\", then email or WhatsApp the PDF to the client.");
+    say(VIEW ? "In the print window choose \"Save as PDF\"." : "In the print window choose \"Save as PDF\", then email or WhatsApp the PDF to the client.");
   });
   $("pngBtn").addEventListener("click", async () => {
     const d = check(); if (!d) return;
-    try { download(await toBlob(d), fileName(d)); used(d); say("Image saved. Attach it in the email or WhatsApp."); }
+    try { download(await toBlob(d), fileName(d)); used(d); say(VIEW ? "Image saved." : "Image saved. Attach it in the email or WhatsApp."); }
     catch (e) { say("Could not make the image. Use Save as PDF.", true); }
   });
   $("shareBtn").addEventListener("click", async () => {
@@ -368,8 +416,20 @@
   f.addEventListener("change", draw);
   f.addEventListener("submit", (e) => e.preventDefault());
 
-  fresh();
-  showHistory();
+  // A client who opens the link from the email sees only their invoice, with download buttons
+  const vm = location.hash.match(/^#v=([\w-]+)$/);
+  if (vm) { try { VIEW = unpack(JSON.parse(unb64(vm[1]))); } catch (e) { VIEW = null; } }
+  if (VIEW) {
+    document.body.classList.add("viewing");
+    document.title = "Invoice " + VIEW.no + " | " + ME.name;
+    $("topTitle").textContent = ME.name + " · " + ME.brand;
+    $("topNote").textContent = "Your invoice";
+    $("pdfBtn").textContent = "Download PDF";
+    draw();
+  } else {
+    fresh();
+    showHistory();
+  }
 })();
 </script>
 </body>
