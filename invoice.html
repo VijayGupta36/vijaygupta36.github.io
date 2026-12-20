@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#080F1D">
+<title>Invoice maker | Vijay Gupta</title>
+<link rel="icon" href="img/logo.jpg">
+<style>
+  :root { --navy: #080F1D; --deep: #111D31; --line: #1D2B44; --blue: #398BFF; --cyan: #70D6FF; --silver: #BCC7D9; --white: #F4F7FC; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--navy); color: var(--white); font: 16px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  .top img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+  .top span { margin-left: auto; font-size: 12px; color: var(--silver); }
+  .wrap { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 24px; padding: 24px; max-width: 1220px; margin: 0 auto; }
+  .panel { background: var(--deep); border: 1px solid var(--line); border-radius: 18px; padding: 20px; align-self: start; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .hint { color: var(--silver); font-size: 14px; margin: 0 0 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  input, select { width: 100%; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0b1424; color: var(--white); font: inherit; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row > div { min-width: 0; }
+  fieldset { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
+  legend { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); font-weight: 800; }
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) 64px 96px 34px; gap: 6px; margin-top: 8px; align-items: center; }
+  .item-head { display: grid; grid-template-columns: minmax(0, 1fr) 64px 96px 34px; gap: 6px; font-size: 12px; color: var(--silver); margin-top: 8px; }
+  .x { width: 34px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--silver); font-size: 18px; cursor: pointer; }
+  .add { margin-top: 10px; background: transparent; border: 1px dashed var(--line); color: var(--cyan); border-radius: 10px; padding: 9px 12px; width: 100%; font: 600 14px/1 inherit; cursor: pointer; }
+  .preview { min-width: 0; }
+  .paper { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .paper svg { display: block; width: 100%; height: auto; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .btn { border: 0; border-radius: 999px; padding: 12px 18px; font: 700 15px/1 inherit; cursor: pointer; }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--white); border: 1px solid var(--line); }
+  .msg { color: var(--cyan); font-size: 14px; min-height: 1.5em; margin-top: 8px; }
+  .err { color: #ff8a80; }
+  .history { margin-top: 22px; font-size: 13px; color: var(--silver); }
+  .history li { margin: 2px 0; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); padding: 14px; } }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background: #fff; }
+    .top, .panel, .actions, .msg, .history { display: none !important; }
+    .wrap { display: block; padding: 0; max-width: none; }
+    .paper { box-shadow: none; border-radius: 0; }
+    .paper svg { width: 210mm; height: 296mm; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><img src="img/logo.jpg" alt=""> Invoice maker <span>For Vijay only &middot; nothing is sent anywhere</span></header>
+<main class="wrap">
+  <form class="panel" id="f" autocomplete="off">
+    <h1>Make an invoice</h1>
+    <p class="hint">Fill this only after the payment shows in your bank app. Client details stay on this device only.</p>
+
+    <fieldset>
+      <legend>Invoice</legend>
+      <div class="row">
+        <div><label for="no">Invoice no.</label><input id="no"></div>
+        <div><label for="date">Invoice date</label><input id="date" type="date"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Client</legend>
+      <label for="client">Client name *</label><input id="client" required maxlength="60">
+      <label for="company">Brand / company (optional)</label><input id="company" maxlength="60">
+      <div class="row">
+        <div><label for="email">Email</label><input id="email" type="email" maxlength="60"></div>
+        <div><label for="phone">Mobile (for WhatsApp)</label><input id="phone" inputmode="tel" maxlength="15" placeholder="10-digit number"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Work</legend>
+      <div class="item-head"><span>Item</span><span>Qty</span><span>Rate (&#8377;)</span><span></span></div>
+      <div id="items"></div>
+      <button class="add" id="addItem" type="button">+ Add item</button>
+      <datalist id="presets">
+        <option value="AI video"></option>
+        <option value="AI presenter video (your face)"></option>
+        <option value="Social media handling (1 month)"></option>
+        <option value="Reel editing"></option>
+        <option value="Extra changes"></option>
+      </datalist>
+    </fieldset>
+
+    <fieldset>
+      <legend>Payment</legend>
+      <div class="row">
+        <div><label for="method">Paid by</label><select id="method"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Card</option></select></div>
+        <div><label for="paid">Payment date</label><input id="paid" type="date"></div>
+      </div>
+      <label for="utr">UPI / transaction ID (optional)</label><input id="utr" maxlength="40">
+      <label for="note">Note on invoice (optional)</label><input id="note" maxlength="90" placeholder="e.g. 2 reels for Diwali offer">
+    </fieldset>
+  </form>
+
+  <section class="preview">
+    <div class="paper" id="paper"></div>
+    <div class="actions">
+      <button class="btn btn-blue" id="pdfBtn" type="button">Save as PDF</button>
+      <button class="btn btn-blue" id="shareBtn" type="button">Share image</button>
+      <button class="btn btn-ghost" id="pngBtn" type="button">Download image</button>
+      <button class="btn btn-ghost" id="newBtn" type="button">New invoice</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+    <div class="history" id="history"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const ME = {
+    name: "Vijay Gupta",
+    brand: "Create Plus AI",
+    line: "AI videos and social media for brands",
+    place: "Thane, Mumbai",
+    email: "vijgup36@gmail.com",
+    web: "vijaygupta36.github.io",
+    insta: "@createplus_ai",
+    upi: "guptavijay@kotakbank",
+    gstin: "" // only if you ever register for GST
+  };
+  const MAX_ITEMS = 6;
+  const KEY_NEXT = "cp-invoice-next";
+  const KEY_HIST = "cp-invoice-history";
+  const $ = (id) => document.getElementById(id);
+  const f = $("f");
+
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const nice = (iso) => { if (!iso) return ""; const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
+  const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  // Amount in words, Indian style (lakh, crore)
+  const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const two = (n) => n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? " " + ONES[n % 10] : "");
+  const three = (n) => n >= 100 ? ONES[Math.floor(n / 100)] + " Hundred" + (n % 100 ? " " + two(n % 100) : "") : two(n);
+  function words(num) {
+    let r = Math.floor(num), p = Math.round((num - r) * 100);
+    if (p === 100) { r += 1; p = 0; }
+    const parts = [];
+    const crore = Math.floor(r / 1e7); r %= 1e7;
+    const lakh = Math.floor(r / 1e5); r %= 1e5;
+    const th = Math.floor(r / 1000); r %= 1000;
+    if (crore) parts.push(three(crore) + " Crore");
+    if (lakh) parts.push(two(lakh) + " Lakh");
+    if (th) parts.push(two(th) + " Thousand");
+    if (r) parts.push(three(r));
+    let out = "Rupees " + (parts.length ? parts.join(" ") : "Zero");
+    if (p) out += " and " + two(p) + " Paise";
+    return out + " Only";
+  }
+
+  // Item rows
+  function addItem(desc, qty, rate) {
+    const box = $("items");
+    if (box.children.length >= MAX_ITEMS) { say("Up to " + MAX_ITEMS + " items on one invoice.", true); return; }
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML = '<input class="i-desc" list="presets" maxlength="46" placeholder="Choose or type" aria-label="Item">' +
+      '<input class="i-qty" type="number" min="1" step="1" inputmode="numeric" aria-label="Quantity">' +
+      '<input class="i-rate" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Rate in rupees">' +
+      '<button class="x" type="button" aria-label="Remove item">&times;</button>';
+    row.querySelector(".i-desc").value = desc || "";
+    row.querySelector(".i-qty").value = qty || 1;
+    row.querySelector(".i-rate").value = rate || "";
+    row.querySelector(".x").addEventListener("click", () => { row.remove(); if (!box.children.length) addItem(); draw(); });
+    box.appendChild(row);
+    $("addItem").hidden = box.children.length >= MAX_ITEMS;
+  }
+  function items() {
+    return [...document.querySelectorAll("#items .item")].map((r) => {
+      const qty = Math.max(1, parseInt(r.querySelector(".i-qty").value, 10) || 1);
+      const rate = parseFloat(r.querySelector(".i-rate").value) || 0;
+      return { desc: r.querySelector(".i-desc").value.trim(), qty, rate, amount: Math.round(qty * rate * 100) / 100 };
+    }).filter((it) => it.desc || it.rate);
+  }
+
+  function nextNo() { return "CP-" + new Date().getFullYear() + "-" + String(read(KEY_NEXT, 1)).padStart(3, "0"); }
+  function fresh() {
+    f.reset();
+    $("items").innerHTML = "";
+    addItem();
+    $("no").value = nextNo();
+    $("date").value = today();
+    $("paid").value = today();
+    draw();
+    say("");
+  }
+  function data() {
+    const v = (id) => $(id).value.trim();
+    const list = items();
+    return {
+      no: v("no"), date: v("date"), client: v("client"), company: v("company"), email: v("email"), phone: v("phone").replace(/[^\d+]/g, ""),
+      items: list, total: Math.round(list.reduce((s, it) => s + it.amount, 0) * 100) / 100,
+      method: v("method"), paid: v("paid"), utr: v("utr"), note: v("note")
+    };
+  }
+
+  // The invoice is one A4 SVG: shown here, printed to PDF, and turned into an image
+  const W = 794, H = 1123;
+  const LOGO = { x: 60, y: 50, s: 60 };
+  function svg(d, withLogo) {
+    const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 14}" font-weight="${o.w || 400}" fill="${o.fill || "#0b1424"}"${o.anchor ? ` text-anchor="${o.anchor}"` : ""}${o.ls ? ` letter-spacing="${o.ls}"` : ""}>${esc(s)}</text>`;
+    const grey = "#5a6478";
+    const billLines = [d.company, d.email && ("Email: " + d.email), d.phone && ("Mobile: " + d.phone)].filter(Boolean);
+    const rows = d.items.length ? d.items : [{ desc: "Item", qty: 1, rate: 0, amount: 0 }];
+    const top = 430, rh = 50;
+    const rowSvg = rows.map((it, i) => {
+      const y = top + i * rh;
+      return T(78, y, it.desc || "Item", { size: 15, w: 600, fill: it.desc ? "#0b1424" : "#b5bdca" }) +
+        T(470, y, String(it.qty), { size: 14, anchor: "middle" }) +
+        T(596, y, money(it.rate), { size: 14, anchor: "end", fill: grey }) +
+        T(716, y, money(it.amount), { size: 15, w: 700, anchor: "end" }) +
+        `<line x1="60" y1="${y + 20}" x2="734" y2="${y + 20}" stroke="#e6e9ef"/>`;
+    }).join("");
+    const after = top + rows.length * rh;
+    const totY = after + 24, payY = after + 92, payH = d.utr ? 112 : 92;
+    const logo = withLogo
+      ? `<clipPath id="lc"><circle cx="${LOGO.x + LOGO.s / 2}" cy="${LOGO.y + LOGO.s / 2}" r="${LOGO.s / 2}"/></clipPath><image href="img/logo.jpg" x="${LOGO.x}" y="${LOGO.y}" width="${LOGO.s}" height="${LOGO.s}" preserveAspectRatio="xMidYMid slice" clip-path="url(#lc)"/>`
+      : "";
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif">
+  <defs><linearGradient id="bar" x1="0" x2="1"><stop offset="0" stop-color="#398BFF"/><stop offset="1" stop-color="#70D6FF"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="#ffffff"/>
+  <rect width="${W}" height="10" fill="url(#bar)"/>
+  <circle cx="${LOGO.x + LOGO.s / 2}" cy="${LOGO.y + LOGO.s / 2}" r="${LOGO.s / 2}" fill="#080F1D"/>
+  ${logo}
+  ${T(136, 76, ME.name, { size: 24, w: 800 })}
+  ${T(136, 100, ME.brand + " · " + ME.line, { size: 13, fill: grey })}
+  ${T(60, 140, ME.place + "   ·   " + ME.email + "   ·   " + ME.web, { size: 12, fill: grey })}
+  ${T(60, 160, "Instagram " + ME.insta + "   ·   UPI " + ME.upi, { size: 12, fill: grey })}
+  ${ME.gstin ? T(60, 180, "GSTIN: " + ME.gstin, { size: 12, fill: grey }) : ""}
+  ${T(734, 80, "INVOICE", { size: 30, w: 800, anchor: "end", ls: 3 })}
+  ${T(734, 108, "No. " + (d.no || "-"), { size: 13, w: 600, anchor: "end" })}
+  ${T(734, 128, "Date: " + (nice(d.date) || "-"), { size: 13, anchor: "end", fill: grey })}
+  <line x1="60" y1="200" x2="734" y2="200" stroke="#e6e9ef"/>
+  ${T(60, 234, "BILL TO", { size: 11, w: 700, fill: "#7d879a", ls: 2 })}
+  ${T(60, 260, d.client || "Client name", { size: 18, w: 700, fill: d.client ? "#0b1424" : "#b5bdca" })}
+  ${billLines.map((c, i) => T(60, 284 + i * 20, c, { size: 13, fill: grey })).join("")}
+  <rect x="60" y="356" width="674" height="38" rx="6" fill="#080F1D"/>
+  ${T(78, 380, "ITEM", { size: 11, w: 700, fill: "#70D6FF", ls: 2 })}
+  ${T(470, 380, "QTY", { size: 11, w: 700, fill: "#70D6FF", ls: 2, anchor: "middle" })}
+  ${T(596, 380, "RATE", { size: 11, w: 700, fill: "#70D6FF", ls: 2, anchor: "end" })}
+  ${T(716, 380, "AMOUNT", { size: 11, w: 700, fill: "#70D6FF", ls: 2, anchor: "end" })}
+  ${rowSvg}
+  ${T(560, totY, "Total", { size: 15, w: 600, anchor: "end", fill: grey })}
+  ${T(716, totY, money(d.total), { size: 22, w: 800, anchor: "end" })}
+  ${T(716, totY + 26, words(d.total), { size: 12, anchor: "end", fill: grey })}
+  <rect x="60" y="${payY}" width="674" height="${payH}" rx="10" fill="#f3f6fb" stroke="#e6e9ef"/>
+  ${T(84, payY + 36, "PAYMENT", { size: 11, w: 700, fill: "#7d879a", ls: 2 })}
+  ${T(84, payY + 62, "Paid by " + d.method + (d.paid ? " on " + nice(d.paid) : ""), { size: 14 })}
+  ${d.utr ? T(84, payY + 86, "Transaction ID: " + d.utr, { size: 13, fill: grey }) : ""}
+  <g transform="translate(640 ${payY + payH / 2}) rotate(-8)">
+    <rect x="-54" y="-24" width="108" height="44" rx="8" fill="none" stroke="#2e9e44" stroke-width="3"/>
+    <text x="0" y="8" font-size="22" font-weight="800" fill="#2e9e44" text-anchor="middle" letter-spacing="3">PAID</text>
+  </g>
+  ${d.note ? T(60, payY + payH + 36, "Note: " + d.note, { size: 13 }) : ""}
+  ${T(60, 1010, "Thank you for working with " + ME.brand + ". Jo sach kisi ne nahi bataya.", { size: 13 })}
+  ${T(60, 1034, ME.name, { size: 13, w: 700 })}
+  ${T(734, 1078, "Computer-generated invoice", { size: 11, fill: "#9aa3b2", anchor: "end" })}
+  <rect y="${H - 10}" width="${W}" height="10" fill="url(#bar)"/>
+</svg>`;
+  }
+
+  function draw() { $("paper").innerHTML = svg(data(), true); }
+  function say(t, bad) { const m = $("msg"); m.textContent = t; m.classList.toggle("err", !!bad); }
+  function check() {
+    const d = data();
+    if (!d.client) { say("Write the client's name.", true); $("client").focus(); return null; }
+    if (!d.items.length || !d.items.every((it) => it.desc)) { say("Write what each item is.", true); return null; }
+    if (!(d.total > 0)) { say("Write the rate for the items.", true); return null; }
+    return d;
+  }
+
+  // Remember the number once it is used, so the next invoice gets the next number
+  function used(d) {
+    if (d.no === nextNo()) write(KEY_NEXT, read(KEY_NEXT, 1) + 1);
+    const h = read(KEY_HIST, []).filter((x) => x.no !== d.no);
+    h.unshift({ no: d.no, client: d.client, amount: d.total, date: d.date });
+    write(KEY_HIST, h.slice(0, 50));
+    showHistory();
+  }
+  function showHistory() {
+    const h = read(KEY_HIST, []);
+    $("history").innerHTML = h.length ? "<b>Invoices made on this device</b><ul>" + h.slice(0, 10).map((x) => `<li>${esc(x.no)} · ${esc(x.client)} · ${esc(money(x.amount))} · ${esc(nice(x.date))}</li>`).join("") + "</ul>" : "";
+  }
+
+  // Picture of the invoice. The logo is drawn on top separately so phones never block the image.
+  let logoImg = null;
+  const logoReady = new Promise((res) => { const i = new Image(); i.onload = () => { logoImg = i; res(); }; i.onerror = () => res(); i.src = "img/logo.jpg"; });
+  async function toBlob(d) {
+    await logoReady;
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = W * 2; c.height = H * 2;
+        const ctx = c.getContext("2d");
+        ctx.scale(2, 2);
+        ctx.drawImage(img, 0, 0, W, H);
+        if (logoImg) {
+          const s = LOGO.s, iw = logoImg.naturalWidth, ih = logoImg.naturalHeight, m = Math.min(iw, ih);
+          ctx.save();
+          ctx.beginPath(); ctx.arc(LOGO.x + s / 2, LOGO.y + s / 2, s / 2, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(logoImg, (iw - m) / 2, (ih - m) / 2, m, m, LOGO.x, LOGO.y, s, s);
+          ctx.restore();
+        }
+        c.toBlob((b) => b ? resolve(b) : reject(new Error("image")), "image/png");
+      };
+      img.onerror = () => reject(new Error("image"));
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg(d, false));
+    });
+  }
+  const safe = (s) => String(s || "").replace(/[^\w-]+/g, "_");
+  const fileName = (d) => safe(d.no || "invoice") + "_" + safe(d.client || "client") + ".png";
+  function download(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const shareText = (d) => `Hi ${d.client}, thank you for your payment of ${money(d.total)}. Your invoice ${d.no} is attached. - ${ME.name}, ${ME.brand}`;
+
+  $("pdfBtn").addEventListener("click", () => {
+    const d = check(); if (!d) return;
+    draw(); used(d);
+    const old = document.title; document.title = (d.no || "Invoice") + " " + d.client;
+    window.print();
+    document.title = old;
+    say("In the print window choose \"Save as PDF\", then email or WhatsApp the PDF to the client.");
+  });
+  $("pngBtn").addEventListener("click", async () => {
+    const d = check(); if (!d) return;
+    try { download(await toBlob(d), fileName(d)); used(d); say("Image saved. Attach it in the email or WhatsApp."); }
+    catch (e) { say("Could not make the image. Use Save as PDF.", true); }
+  });
+  $("shareBtn").addEventListener("click", async () => {
+    const d = check(); if (!d) return;
+    try {
+      const b = await toBlob(d);
+      const file = new File([b], fileName(d), { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text: shareText(d) });
+        used(d); say("Shared.");
+      } else {
+        download(b, fileName(d)); used(d);
+        say("This browser cannot share. The image is saved: attach it in the email or WhatsApp.");
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      say("Could not share. Use Download image or Save as PDF.", true);
+    }
+  });
+  $("addItem").addEventListener("click", () => { addItem(); draw(); });
+  $("newBtn").addEventListener("click", fresh);
+  f.addEventListener("input", draw);
+  f.addEventListener("change", draw);
+  f.addEventListener("submit", (e) => e.preventDefault());
+
+  fresh();
+  showHistory();
+})();
+</script>
+</body>
+</html>
