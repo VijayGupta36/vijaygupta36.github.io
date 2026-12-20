@@ -49,7 +49,7 @@ window.MEMORIES = [
     return e;
   }
   function picture(m, cls) {          // the photo, or a blue title tile when there is none
-    if (m.photo) { var i = el("img", cls || ""); i.src = m.photo; i.alt = m.title; i.loading = "lazy"; return i; }
+    if (m.photo) { var i = el("img", cls || ""); i.src = (window.SITE_ROOT || "") + m.photo; i.alt = m.title; i.loading = "lazy"; return i; }
     var t = el("div", "tile " + (cls || ""));
     t.appendChild(el("span", "tile-tag", m.tag || "Create Plus AI"));
     t.appendChild(el("span", "tile-title", m.title));
@@ -70,6 +70,7 @@ window.MEMORIES = [
     txt.appendChild(el("h3", "", m.title));
     txt.appendChild(el("p", "", m.text));
     if (m.link) { var a = el("a", "watch", "Watch on Instagram →"); a.href = m.link; a.target = "_blank"; a.rel = "noopener"; txt.appendChild(a); }
+    if (m.link) txt.dataset.order = m.title;   // the order button (shop.js) goes here
     box.appendChild(txt);
     box.appendChild(picture(m));
     item.appendChild(box);
@@ -78,7 +79,7 @@ window.MEMORIES = [
 
   // latest three (home page)
   var mini = document.getElementById("latest");
-  if (mini) list.slice(0, 3).forEach(function (m) {
+  if (mini) list.slice(0, +mini.dataset.limit || 3).forEach(function (m) {
     var a = el("a"); a.href = "memories.html";
     a.appendChild(picture(m, "small"));
     var d = el("div");
@@ -88,20 +89,22 @@ window.MEMORIES = [
     mini.appendChild(a);
   });
 
-  // recent work (home page): newest four work items
+  // recent work (home page): newest work items (four, or data-limit)
   var grid = document.getElementById("work-grid");
   if (grid) {
-    var work = list.filter(function (m) { return m.work; }).slice(0, 4);
+    var work = list.filter(function (m) { return m.work; }).slice(0, +grid.dataset.limit || 4);
     if (work.length) {
       grid.textContent = "";
       work.forEach(function (m) {
-        var a = el("a", "card"); a.href = m.link || "https://www.instagram.com/createplus_ai/"; a.target = "_blank"; a.rel = "noopener";
+        var card = el("article", "card"); card.dataset.order = m.title;
+        var a = el("a", "card-link"); a.href = m.link || "https://www.instagram.com/createplus_ai/"; a.target = "_blank"; a.rel = "noopener";
         a.appendChild(picture(m));
         var meta = el("div", "meta");
         meta.appendChild(el("p", "tag", m.tag || ""));
         meta.appendChild(el("h3", "", m.title));
         a.appendChild(meta);
-        grid.appendChild(a);
+        card.appendChild(a);
+        grid.appendChild(card);
       });
     }
   }
