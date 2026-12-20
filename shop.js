@@ -39,7 +39,7 @@
         '<p class="ord-note">Your name, number and email go only to Vijay, by email, so he can reply to your order. No payment now.</p>' +
         '<p class="ord-msg" role="status"></p>' +
       '</form>' +
-      '<div class="ord-done" hidden><h3>Thank you!</h3><p>Your order has reached Vijay. He will contact you soon on your mobile or email.</p><button type="button" class="btn ghost ord-close2">Close</button></div>' +
+      '<div class="ord-done" hidden><h3>Thank you!</h3><p>Your order has reached Vijay. He will contact you soon on your mobile or email.</p><div class="ord-pay"><span>When Vijay confirms your price, pay by UPI:</span><div><b>guptavijay@kotakbank</b><button type="button" class="pay-copy" data-upi="guptavijay@kotakbank">Copy</button></div><small>Any problem? Email <a href="mailto:vijgup36@gmail.com?subject=Payment%20help">vijgup36@gmail.com</a></small></div><button type="button" class="btn ghost ord-close2">Close</button></div>' +
     '</div>';
   document.body.appendChild(fab); document.body.appendChild(toast); document.body.appendChild(shade); document.body.appendChild(panel);
 
@@ -142,3 +142,13 @@
 
   render();
 })();
+
+/* Copy the UPI ID (Contact card and order thank-you) */
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest && ev.target.closest(".pay-copy");
+  if (!b) return;
+  var id = b.getAttribute("data-upi"), label = b.textContent;
+  function ok() { b.textContent = "Copied \u2713"; b.classList.add("done"); setTimeout(function () { b.textContent = label; b.classList.remove("done"); }, 2000); }
+  function old() { var t = document.createElement("textarea"); t.value = id; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); ok(); }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(id).then(ok, old); else old();
+});

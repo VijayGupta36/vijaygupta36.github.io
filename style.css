@@ -239,3 +239,23 @@ html.anim h1 span{background-image:linear-gradient(90deg,var(--blue),var(--cyan)
 @keyframes sheen{50%{background-position:100% 0}}
 .hero-photo img{will-change:transform}
 @media (prefers-reduced-motion:reduce){html.anim .rv{opacity:1;transform:none;filter:none;clip-path:none;transition:none}html.anim h1 span{animation:none}.ord-panel,.ord-toast,.ord-fab{transition:none}}
+
+/* Pay by UPI */
+.contact-inner{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:48px;align-items:center}
+.pay-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 24px;border-radius:24px;background:rgba(8,15,29,.55);border:1px solid rgba(112,214,255,.22);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+.pay-k{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+.pay-card img{width:180px;height:180px;margin:16px 0 14px;padding:10px;background:#fff;border-radius:16px}
+.contact-box .pay-id{margin:0;max-width:none;font-size:17px;font-weight:700;color:var(--white);word-break:break-all}
+.pay-copy{margin-top:12px;padding:10px 22px;border-radius:999px;border:1px solid rgba(112,214,255,.45);background:rgba(112,214,255,.1);color:var(--white);font:600 14px/1 inherit;font-family:inherit;cursor:pointer;transition:background .3s,border-color .3s}
+.pay-copy:hover{background:rgba(112,214,255,.2)}
+.pay-copy.done{border-color:#34A853;background:rgba(52,168,83,.18)}
+.contact-box .pay-note{margin-top:14px;font-size:13px;line-height:1.5;max-width:240px}
+@media (max-width:1000px){.contact-inner{grid-template-columns:1fr;gap:36px}.pay-card{max-width:340px}}
+.ord-pay{margin:-4px 0 20px;padding:16px;border-radius:16px;background:rgba(112,214,255,.07);border:1px solid rgba(112,214,255,.2)}
+.ord-pay span{display:block;font-size:14px;color:var(--silver);margin-bottom:8px}
+.ord-pay div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ord-pay b{font-size:16px;word-break:break-all}
+.ord-pay .pay-copy{margin-top:0;padding:8px 16px}
+.contact-box .pay-help{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.5;max-width:240px}
+.pay-help a,.ord-pay small a{color:var(--cyan);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ord-pay small{display:block;margin-top:10px;font-size:13px;color:var(--silver)}
