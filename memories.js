@@ -8,8 +8,12 @@
      photo "img/name.jpg" (optional; without it a blue title tile is shown)
      work  true = also show it under "Recent work" on the home page (the newest 4 are shown)
      order false = no "Order one like this" button (for items that are not reels)
+     linkText the link label (optional; default "Watch on Instagram →", or "Open on Instagram →" with order false)
    Rule: public site. Only Vijay's own photos or clones, never family pictures, nothing private. */
 window.MEMORIES = [
+  { date: "2026-12-20", title: "My free app: OpenSaver", tag: "Project", order: false,
+    text: "Paste a link and download free photos, videos and sounds. No ads, no sign-up, free for everyone. It installs on your phone too.",
+    link: "https://vijaygupta36.github.io/opensaver/", linkText: "Open OpenSaver →", photo: "img/opensaver.jpg" },
   { date: "2026-12-20", title: "My second page: The Dhoon Diary", tag: "Songs", order: false,
     text: "A new Instagram page for Hindi AI songs and shayari, straight from the diary. Follow @thedhoondiary.",
     link: "https://www.instagram.com/thedhoondiary/", photo: "img/dhoondiary.jpg" },
@@ -73,7 +77,7 @@ window.MEMORIES = [
     var txt = el("div");
     txt.appendChild(el("h3", "", m.title));
     txt.appendChild(el("p", "", m.text));
-    if (m.link) { var a = el("a", "watch", m.order === false ? "Open on Instagram →" : "Watch on Instagram →"); a.href = m.link; a.target = "_blank"; a.rel = "noopener"; txt.appendChild(a); }
+    if (m.link) { var a = el("a", "watch", m.linkText || (m.order === false ? "Open on Instagram →" : "Watch on Instagram →")); a.href = m.link; a.target = "_blank"; a.rel = "noopener"; txt.appendChild(a); }
     if (m.link && m.order !== false) txt.dataset.order = m.title;   // the order button (shop.js) goes here
     box.appendChild(txt);
     box.appendChild(picture(m));
